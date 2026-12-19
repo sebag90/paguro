@@ -12,7 +12,10 @@ import (
 // EnsureContainer makes sure a running container for the current directory
 // exists. It creates, starts and waits for the container when necessary, and is
 // safe to call repeatedly.
-func EnsureContainer(client *http.Client, image string, sandbox bool) (string, error) {
+//
+// devices only apply when the container is created; an existing container
+// keeps the devices it was created with.
+func EnsureContainer(client *http.Client, image string, sandbox bool, devices []string) (string, error) {
 	image = NormalizeImage(image)
 	name := ContainerName()
 
@@ -27,7 +30,7 @@ func EnsureContainer(client *http.Client, image string, sandbox bool) (string, e
 				return "", err
 			}
 
-			id, err := CreateContainer(client, image, sandbox)
+			id, err := CreateContainer(client, image, sandbox, devices)
 			if errors.Is(err, ErrContainerExists) {
 				// Someone else created it between list and create; reuse it.
 				continue

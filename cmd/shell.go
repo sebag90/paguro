@@ -16,7 +16,7 @@ func openShell(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	id, err := container.EnsureContainer(client, imageFlag, sandboxFlag)
+	id, err := container.EnsureContainer(client, imageFlag, sandboxFlag, deviceFlag)
 	if err != nil {
 		return err
 	}
