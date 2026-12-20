@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -13,9 +14,10 @@ import (
 // exists. It creates, starts and waits for the container when necessary, and is
 // safe to call repeatedly.
 //
-// devices only apply when the container is created; an existing container
-// keeps the devices it was created with.
-func EnsureContainer(client *http.Client, image string, sandbox bool, devices []string) (string, error) {
+// devices and volumes only apply when the container is created; an existing
+// container keeps the ones it was created with, and volumes passed for it are
+// dropped with a warning.
+func EnsureContainer(client *http.Client, image string, sandbox bool, devices, volumes []string) (string, error) {
 	image = NormalizeImage(image)
 	name := ContainerName()
 
@@ -30,7 +32,7 @@ func EnsureContainer(client *http.Client, image string, sandbox bool, devices []
 				return "", err
 			}
 
-			id, err := CreateContainer(client, image, sandbox, devices)
+			id, err := CreateContainer(client, image, sandbox, devices, volumes)
 			if errors.Is(err, ErrContainerExists) {
 				// Someone else created it between list and create; reuse it.
 				continue
@@ -45,6 +47,9 @@ func EnsureContainer(client *http.Client, image string, sandbox bool, devices []
 			return id, nil
 		}
 
+		if len(volumes) > 0 {
+			fmt.Fprintln(os.Stderr, "paguro: --volume ignored, container already exists; recreate it to apply")
+		}
 		if err := checkSandbox(c, sandbox); err != nil {
 			return "", err
 		}

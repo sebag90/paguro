@@ -78,7 +78,7 @@ func TestCreateDockerContainerBindsWorkspaceByDefault(t *testing.T) {
 		t.Fatal(err)
 	}
 	var payload map[string]any
-	if _, err := CreateContainer(createClient(t, false, "/containers/create", &payload), "image", false, nil); err != nil {
+	if _, err := CreateContainer(createClient(t, false, "/containers/create", &payload), "image", false, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -110,7 +110,7 @@ func TestCreateDockerContainerSandboxSkipsWorkspaceBind(t *testing.T) {
 	noDaemon(t)
 
 	var payload map[string]any
-	if _, err := CreateContainer(createClient(t, false, "/containers/create", &payload), "image", true, nil); err != nil {
+	if _, err := CreateContainer(createClient(t, false, "/containers/create", &payload), "image", true, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -140,7 +140,7 @@ func TestCreatePodmanContainerSandboxOmitsWorkDir(t *testing.T) {
 	noDaemon(t)
 
 	var payload map[string]any
-	if _, err := CreateContainer(createClient(t, true, "/libpod/containers/create", &payload), "image", true, nil); err != nil {
+	if _, err := CreateContainer(createClient(t, true, "/libpod/containers/create", &payload), "image", true, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -162,7 +162,7 @@ func TestCreateDockerContainerMountsDaemonSocket(t *testing.T) {
 	socket := daemonSocket(t)
 
 	var payload map[string]any
-	if _, err := CreateContainer(createClient(t, false, "/containers/create", &payload), "image", false, nil); err != nil {
+	if _, err := CreateContainer(createClient(t, false, "/containers/create", &payload), "image", false, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -193,7 +193,7 @@ func TestCreatePodmanContainerMountsDaemonSocket(t *testing.T) {
 	socket := daemonSocket(t)
 
 	var payload map[string]any
-	if _, err := CreateContainer(createClient(t, true, "/libpod/containers/create", &payload), "image", false, nil); err != nil {
+	if _, err := CreateContainer(createClient(t, true, "/libpod/containers/create", &payload), "image", false, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -248,7 +248,7 @@ func TestCreateContainerDevices(t *testing.T) {
 	devices := []string{"/dev/dri", "/dev/bus/usb/001/004:/dev/usb0:rw", "nvidia.com/gpu=all"}
 
 	var payload map[string]any
-	if _, err := CreateContainer(createClient(t, false, "/containers/create", &payload), "image", true, devices); err != nil {
+	if _, err := CreateContainer(createClient(t, false, "/containers/create", &payload), "image", true, devices, nil); err != nil {
 		t.Fatal(err)
 	}
 	hostConfig := payload["HostConfig"].(map[string]any)
@@ -261,7 +261,7 @@ func TestCreateContainerDevices(t *testing.T) {
 	}
 
 	payload = nil
-	if _, err := CreateContainer(createClient(t, true, "/libpod/containers/create", &payload), "image", true, devices); err != nil {
+	if _, err := CreateContainer(createClient(t, true, "/libpod/containers/create", &payload), "image", true, devices, nil); err != nil {
 		t.Fatal(err)
 	}
 	got, _ = json.Marshal(payload["devices"])

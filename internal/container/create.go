@@ -31,10 +31,14 @@ const (
 // devices are host devices to expose, either a path ("/dev/dri",
 // "/dev/bus/usb/001/004", "host:container[:perms]") or a CDI name
 // ("nvidia.com/gpu=all").
-func CreateContainer(client *http.Client, imageName string, sandbox bool, devices []string) (string, error) {
+func CreateContainer(client *http.Client, imageName string, sandbox bool, devices, volumes []string) (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {
 		return "", fmt.Errorf("determine working directory: %w", err)
+	}
+	volumeBinds, err := parseVolumes(volumes)
+	if err != nil {
+		return "", err
 	}
 
 	engine, err := DetectEngine(client)
@@ -44,7 +48,7 @@ func CreateContainer(client *http.Client, imageName string, sandbox bool, device
 
 	mountBinds, mountEnv := hostMounts()
 	engineBinds, engineEnv := engineMounts(SocketPath(), engine)
-	binds := slices.Concat(mountBinds, engineBinds)
+	binds := slices.Concat(mountBinds, engineBinds, volumeBinds)
 	workDir := ""
 	if !sandbox {
 		binds = append([]Bind{workspaceBind(dir)}, binds...)

@@ -16,7 +16,7 @@ func up(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	id, err := container.EnsureContainer(client, imageFlag, sandboxFlag, deviceFlag)
+	id, err := container.EnsureContainer(client, imageFlag, sandboxFlag, deviceFlag, volumeFlag)
 	if err != nil {
 		return err
 	}
