@@ -26,6 +26,7 @@ var hostHomePaths = []string{
 	".config/containers/auth.json",
 	".config/pi/agent/auth.json",
 	".config/pi/agent/settings.json",
+	".config/pi/agent/models.json",
 	".config/pi/agent/AGENTS.md",
 	".config/pi/agent/sessions",
 	".aws",

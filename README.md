@@ -212,6 +212,7 @@ By default, the project container includes:
 | `~/.config/containers/auth.json`   | `/home/dev/.config/containers/auth.json`            | Registry credentials. Only when present.                         |
 | `~/.config/pi/agent/auth.json`     | `/home/dev/.config/pi/agent/auth.json`              | Only when present.                                               |
 | `~/.config/pi/agent/settings.json` | `/home/dev/.config/pi/agent/settings.json`          | Only when present.                                               |
+| `~/.config/pi/agent/models.json`   | `/home/dev/.config/pi/agent/models.json`            | Only when present.                                               |
 | `~/.config/pi/agent/AGENTS.md`     | `/home/dev/.config/pi/agent/AGENTS.md`              | Global instructions for every pig session. Only when present.    |
 | `~/.config/pi/agent/sessions`      | `/home/dev/.config/pi/agent/sessions`               | Only when present.                                               |
 | `~/.aws`                           | `/home/dev/.aws`                                    | Only when present.                                               |
