@@ -208,7 +208,7 @@ By default, the project container includes:
 
 | Host path                          | Container path                                      | Notes                                                            |
 | ---------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------- |
-| Current directory                  | Same absolute path                                  | Read-write, SELinux relabeled with `Z`. Disabled by `--sandbox`. |
+| Current directory                  | Same absolute path                                  | Read-write, SELinux relabeled with `z` (shared). Disabled by `--sandbox`. |
 | `~/.config/containers/auth.json`   | `/home/dev/.config/containers/auth.json`            | Registry credentials. Only when present.                         |
 | `~/.config/pi/agent/auth.json`     | `/home/dev/.config/pi/agent/auth.json`              | Only when present.                                               |
 | `~/.config/pi/agent/settings.json` | `/home/dev/.config/pi/agent/settings.json`          | Only when present.                                               |

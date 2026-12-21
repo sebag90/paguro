@@ -27,10 +27,18 @@ const (
 // Podman is created through its libpod API so the container can get a passwd
 // entry for the "dev" user. Docker uses the compatible API instead, where no
 // such option exists.
-func CreateContainer(client *http.Client, imageName string, sandbox bool) (string, error) {
+//
+// devices are host devices to expose, either a path ("/dev/dri",
+// "/dev/bus/usb/001/004", "host:container[:perms]") or a CDI name
+// ("nvidia.com/gpu=all").
+func CreateContainer(client *http.Client, imageName string, sandbox bool, devices, volumes []string) (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {
 		return "", fmt.Errorf("determine working directory: %w", err)
+	}
+	volumeBinds, err := parseVolumes(volumes)
+	if err != nil {
+		return "", err
 	}
 
 	engine, err := DetectEngine(client)
@@ -40,7 +48,7 @@ func CreateContainer(client *http.Client, imageName string, sandbox bool) (strin
 
 	mountBinds, mountEnv := hostMounts()
 	engineBinds, engineEnv := engineMounts(SocketPath(), engine)
-	binds := slices.Concat(mountBinds, engineBinds)
+	binds := slices.Concat(mountBinds, engineBinds, volumeBinds)
 	workDir := ""
 	if !sandbox {
 		binds = append([]Bind{workspaceBind(dir)}, binds...)
@@ -55,9 +63,9 @@ func CreateContainer(client *http.Client, imageName string, sandbox bool) (strin
 	}
 
 	if engine.Podman {
-		return createPodmanContainer(client, name, imageName, workDir, env, labels, binds, engine)
+		return createPodmanContainer(client, name, imageName, workDir, env, labels, binds, devices, engine)
 	}
-	return createDockerContainer(client, name, imageName, workDir, env, labels, binds)
+	return createDockerContainer(client, name, imageName, workDir, env, labels, binds, devices)
 }
 
 func createPodmanContainer(
@@ -66,6 +74,7 @@ func createPodmanContainer(
 	env []string,
 	labels map[string]string,
 	binds []Bind,
+	devices []string,
 	engine Engine,
 ) (string, error) {
 	mounts := make([]map[string]any, len(binds))
@@ -92,6 +101,14 @@ func createPodmanContainer(
 	if workDir != "" {
 		spec["work_dir"] = workDir
 	}
+	if len(devices) > 0 {
+		// libpod parses "src:dst:perms" and CDI names from the path itself.
+		devs := make([]map[string]string, len(devices))
+		for i, d := range devices {
+			devs[i] = map[string]string{"path": d}
+		}
+		spec["devices"] = devs
+	}
 	if unconfined(binds) {
 		// SELinux would deny the container access to the host's sockets (the
 		// daemon socket, Wayland) because those keep the host's label. Disabling
@@ -113,6 +130,7 @@ func createDockerContainer(
 	env []string,
 	labels map[string]string,
 	binds []Bind,
+	devices []string,
 ) (string, error) {
 	dockerBinds := make([]string, len(binds))
 	for i, bind := range binds {
@@ -125,6 +143,7 @@ func createDockerContainer(
 		// spells it.
 		hostConfig["SecurityOpt"] = []string{"label=disable"}
 	}
+	addDockerDevices(hostConfig, devices)
 
 	payload := map[string]any{
 		"Image":      imageName,
@@ -140,6 +159,38 @@ func createDockerContainer(
 	}
 
 	return doCreate(client, "/containers/create", map[string]string{"name": name}, payload)
+}
+
+// addDockerDevices splits devices into plain device nodes and CDI names, which
+// the Docker API takes in different fields (CDI needs Docker 25+).
+func addDockerDevices(hostConfig map[string]any, devices []string) {
+	var nodes []map[string]string
+	var cdi []string
+	for _, d := range devices {
+		if strings.Contains(d, "=") {
+			cdi = append(cdi, d)
+			continue
+		}
+		parts := strings.SplitN(d, ":", 3)
+		host, dest, perms := parts[0], parts[0], "rwm"
+		if len(parts) > 1 && parts[1] != "" {
+			dest = parts[1]
+		}
+		if len(parts) > 2 && parts[2] != "" {
+			perms = parts[2]
+		}
+		nodes = append(nodes, map[string]string{
+			"PathOnHost":        host,
+			"PathInContainer":   dest,
+			"CgroupPermissions": perms,
+		})
+	}
+	if len(nodes) > 0 {
+		hostConfig["Devices"] = nodes
+	}
+	if len(cdi) > 0 {
+		hostConfig["DeviceRequests"] = []map[string]any{{"Driver": "cdi", "DeviceIDs": cdi}}
+	}
 }
 
 // doCreate posts a create payload and returns the new container's ID.

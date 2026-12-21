@@ -1,6 +1,7 @@
 package container
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -35,7 +36,7 @@ var hostHomePaths = []string{
 	".netrc",
 }
 
-// Bind is a bind mount. Options holds mount options such as "Z" that are
+// Bind is a bind mount. Options holds mount options such as "z" that are
 // specific to the mount; each API renderer adds its own defaults.
 type Bind struct {
 	Source      string
@@ -56,6 +57,40 @@ func unconfined(binds []Bind) bool {
 	return slices.ContainsFunc(binds, func(b Bind) bool { return b.Socket })
 }
 
+// parseVolumes parses each --volume value with parseVolume.
+func parseVolumes(volumes []string) ([]Bind, error) {
+	binds := make([]Bind, 0, len(volumes))
+	for _, v := range volumes {
+		b, err := parseVolume(v)
+		if err != nil {
+			return nil, err
+		}
+		binds = append(binds, b)
+	}
+	return binds, nil
+}
+
+// parseVolume turns "host:container[:ro]" into a shared-labelled bind. The host
+// path is made absolute from the current directory.
+func parseVolume(v string) (Bind, error) {
+	parts := strings.Split(v, ":")
+	if len(parts) < 2 || len(parts) > 3 || parts[0] == "" || !strings.HasPrefix(parts[1], "/") {
+		return Bind{}, fmt.Errorf("invalid volume %q: want host:/container/path[:ro]", v)
+	}
+	if len(parts) == 3 && parts[2] != "ro" {
+		return Bind{}, fmt.Errorf("invalid volume %q: unknown option %q", v, parts[2])
+	}
+	src, err := filepath.Abs(parts[0])
+	if err != nil {
+		return Bind{}, fmt.Errorf("volume %q: %w", v, err)
+	}
+	b := Bind{Source: src, Destination: parts[1], Options: []string{"z"}}
+	if len(parts) == 3 {
+		b.Options = append(b.Options, "ro")
+	}
+	return b, nil
+}
+
 // dockerBind renders the bind for the Docker-compatible API.
 func (b Bind) dockerBind() string {
 	bind := b.Source + ":" + b.Destination
@@ -67,18 +102,22 @@ func (b Bind) dockerBind() string {
 
 // libpodMount renders the bind for Podman's libpod API.
 func (b Bind) libpodMount() map[string]any {
+	opts := []string{"rbind"}
+	if !slices.Contains(b.Options, "ro") {
+		opts = append(opts, "rw")
+	}
 	return map[string]any{
 		"destination": b.Destination,
 		"type":        "bind",
 		"source":      b.Source,
-		"options":     append([]string{"rbind", "rw"}, b.Options...),
+		"options":     append(opts, b.Options...),
 	}
 }
 
 // hostMounts returns the bind mounts and environment variables that expose the
 // host's dotfiles and Wayland socket to the container.
 //
-// Bind mounts for host files are relabeled with :Z so that SELinux allows the
+// Bind mounts for host files are relabeled with :z so that SELinux allows the
 // container to read them. The Wayland socket is mounted without a label: it is
 // a socket, and relabeling the user's runtime directory would break the host
 // session. Mounting a socket makes the container run with SELinux labeling
@@ -91,7 +130,7 @@ func hostMounts() (binds []Bind, env []string) {
 				continue
 			}
 			target := filepath.Join(containerHome, rel)
-			binds = append(binds, Bind{Source: source, Destination: target, Options: []string{"Z"}})
+			binds = append(binds, Bind{Source: source, Destination: target, Options: []string{"z"}})
 		}
 	}
 
@@ -138,7 +177,7 @@ func engineMounts(socket string, engine Engine) (binds []Bind, env []string) {
 		destination = podmanSocketPath
 	}
 
-	// The socket is mounted without a label: relabeling it with :Z would
+	// The socket is mounted without a label: relabeling it with :z would
 	// relabel the host's runtime socket and break the host session.
 	binds = append(binds, Bind{Source: socket, Destination: destination, Socket: true})
 	env = append(env,

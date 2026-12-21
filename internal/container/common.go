@@ -9,7 +9,7 @@ var commonEnv = []string{
 // workspaceBind mounts the current directory at the same path inside the
 // container, so the container's working directory matches the host's.
 func workspaceBind(path string) Bind {
-	return Bind{Source: path, Destination: path, Options: []string{"Z"}}
+	return Bind{Source: path, Destination: path, Options: []string{"z"}}
 }
 
 func newHostConfig(binds []string) map[string]any {

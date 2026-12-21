@@ -57,7 +57,7 @@ func TestHostMountsIncludesExistingPathsAndWayland(t *testing.T) {
 	}
 
 	for _, rel := range paths {
-		want := filepath.Join(home, rel) + ":" + containerHome + "/" + rel + ":Z"
+		want := filepath.Join(home, rel) + ":" + containerHome + "/" + rel + ":z"
 		if !slices.Contains(binds, want) {
 			t.Errorf("missing bind %q in %v", want, binds)
 		}
@@ -191,5 +191,27 @@ func TestHostMountsSkipsWaylandWithoutSocket(t *testing.T) {
 		return strings.Contains(bind, "wayland-0")
 	}) {
 		t.Errorf("unexpected Wayland bind: %v", binds)
+	}
+}
+
+func TestParseVolume(t *testing.T) {
+	t.Chdir(t.TempDir())
+	dir, _ := os.Getwd()
+
+	b, err := parseVolume("data:/srv/data:ro")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Source != filepath.Join(dir, "data") || b.Destination != "/srv/data" || !slices.Equal(b.Options, []string{"z", "ro"}) {
+		t.Errorf("parseVolume = %+v", b)
+	}
+	if got := b.libpodMount()["options"]; !slices.Equal(got.([]string), []string{"rbind", "z", "ro"}) {
+		t.Errorf("libpod options = %v, want ro without rw", got)
+	}
+
+	for _, bad := range []string{"", "/a", "/a:b", ":/b", "/a:/b:rw"} {
+		if _, err := parseVolume(bad); err == nil {
+			t.Errorf("parseVolume(%q) accepted, want error", bad)
+		}
 	}
 }

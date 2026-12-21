@@ -58,7 +58,7 @@ SELinux labeling disabled:
 
 This is the same trade-off the original devcontainer shell made with
 `--security-opt label=disable`. Plain containers without a socket bind keep their
-confinement, and their file mounts are still relabeled with `:Z`.
+confinement, and their file mounts are still relabeled with `:z`.
 
 Mounting the socket is not enough on its own: the container user must be the
 socket's owner on the host. Rootless Podman gets that from `keep-id`; a rootful

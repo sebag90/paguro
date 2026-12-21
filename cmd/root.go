@@ -16,6 +16,12 @@ var imageFlag string
 // sandboxFlag starts containers without bind-mounting the working directory.
 var sandboxFlag bool
 
+// deviceFlag lists host devices (paths or CDI names) for new containers.
+var deviceFlag []string
+
+// volumeFlag lists host:container bind mounts for new containers.
+var volumeFlag []string
+
 // version is the paguro release. Release builds set it via
 // -ldflags "-X github.com/sebag90/paguro/cmd.version=v0.1.0"; it must stay a
 // constant string for the linker to be able to overwrite it. When it is left
@@ -63,6 +69,10 @@ func init() {
 		"image used when creating a new project container")
 	rootCmd.PersistentFlags().BoolVarP(&sandboxFlag, "sandbox", "s", false,
 		"start the container without bind-mounting the current directory")
+	rootCmd.PersistentFlags().StringArrayVar(&deviceFlag, "device", nil,
+		"host device for a new container, a path or CDI name (e.g. /dev/dri, nvidia.com/gpu=all); repeatable")
+	rootCmd.PersistentFlags().StringArrayVar(&volumeFlag, "volume", nil,
+		"bind mount for a new container, host:container[:ro]; repeatable")
 }
 
 // connect opens the daemon connection and negotiates the API version, so that
